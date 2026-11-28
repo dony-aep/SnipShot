@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -77,7 +78,11 @@ namespace SnipShot.Helpers.UI
                 return PresenterInset + offsetInList;
             }
 
-            return PresenterInset + (list.SelectedIndex * RowHeight);
+            // Las filas ocultas (como «Monitor» con una sola pantalla) no ocupan alto.
+            int visibleRowsAbove = list.Items
+                .Take(list.SelectedIndex)
+                .Count(item => item is not UIElement { Visibility: Visibility.Collapsed });
+            return PresenterInset + (visibleRowsAbove * RowHeight);
         }
     }
 }

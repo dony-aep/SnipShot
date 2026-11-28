@@ -11,9 +11,9 @@ namespace SnipShot.Cli
     internal static class CliArguments
     {
         public const string Usage =
-            "Uso: snipshot status | snipshot list-windows | "
+            "Uso: snipshot status | snipshot list-windows | snipshot list-monitors | "
             + "snipshot capture fullscreen|window|region|freeform "
-            + "[--hwnd <h> | --title <texto> | --process <nombre> | --interactive] [--rect x,y,ancho,alto] "
+            + "[--monitor <n>] [--hwnd <h> | --title <texto> | --process <nombre> | --interactive] [--rect x,y,ancho,alto] "
             + "[--out <archivo.png>] [--clipboard] [--delay <segundos>] [--timeout <segundos>]";
 
         /// <param name="currentDirectory">Directorio contra el que se resuelven las rutas
@@ -28,7 +28,7 @@ namespace SnipShot.Cli
 
             switch (args)
             {
-                case [ControlProtocol.Commands.Status or ControlProtocol.Commands.ListWindows]:
+                case [ControlProtocol.Commands.Status or ControlProtocol.Commands.ListWindows or ControlProtocol.Commands.ListMonitors]:
                     request = new ControlRequest { Command = args[0] };
                     error = null;
                     return true;
@@ -63,6 +63,7 @@ namespace SnipShot.Cli
             var interactive = false;
             RegionRect? rect = null;
             var timeoutSeconds = 0;
+            int? monitor = null;
 
             for (var i = 0; i < options.Length; i++)
             {
@@ -90,6 +91,15 @@ namespace SnipShot.Cli
                             error = $"El tiempo de espera debe ser un número entero de segundos: {options[i]}.";
                             return false;
                         }
+                        break;
+
+                    case "--monitor" when i + 1 < options.Length:
+                        if (!int.TryParse(options[++i], NumberStyles.None, CultureInfo.InvariantCulture, out var parsedMonitor))
+                        {
+                            error = $"El monitor debe ser un número entero, como los da snipshot list-monitors: {options[i]}.";
+                            return false;
+                        }
+                        monitor = parsedMonitor;
                         break;
 
                     case "--out" when i + 1 < options.Length:
@@ -121,7 +131,7 @@ namespace SnipShot.Cli
                         process = options[++i];
                         break;
 
-                    case "--out" or "--delay" or "--hwnd" or "--title" or "--process" or "--rect" or "--timeout":
+                    case "--out" or "--delay" or "--hwnd" or "--title" or "--process" or "--rect" or "--timeout" or "--monitor":
                         error = $"Falta el valor de {options[i]}.";
                         return false;
 
@@ -144,6 +154,7 @@ namespace SnipShot.Cli
                 Interactive = interactive,
                 Rect = rect,
                 TimeoutSeconds = timeoutSeconds,
+                Monitor = monitor,
             };
             error = null;
             return true;

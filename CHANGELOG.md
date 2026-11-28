@@ -7,6 +7,22 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-27
+
+### Added
+- Modo de captura «Monitor», disponible cuando hay más de una pantalla: resalta el monitor que está bajo el cursor y lo captura entero con un clic, sin el resto del escritorio. Está en el desplegable de modos de la ventana principal y del overlay, y el atajo lo usa si es el modo elegido
+- `snipshot list-monitors` lista los monitores con su número, cuál es el principal, su posición y su tamaño, y `snipshot capture fullscreen --monitor <n>` captura solo uno de ellos
+
+### Changed
+- La pantalla se captura con Windows.Graphics.Capture en lugar de GDI. La primera vez que se abre la ventana, Windows pregunta si SnipShot puede capturar sin el borde amarillo; si se rechaza, la app sigue capturando con GDI como hasta ahora
+
+### Fixed
+- Con un juego o un vídeo a pantalla completa (por ejemplo Chrome con F11), la captura y el fondo del overlay a veces salían de un color sólido, porque GDI no ve el contenido que se presenta en pantalla completa
+- Pulsar el atajo de captura con un overlay abierto abría otro encima, que tomaba el primero como fondo; había que cancelarlos uno a uno. Ahora la pulsación trae al frente el overlay abierto, y el comando `snipshot` responde `busy` también cuando la captura la empezó el atajo, el botón o la bandeja
+- Tras pulsar el atajo dos veces seguidas, el overlay podía quedar detrás de la ventana activa y no respondía a Esc
+- Si se empezaba a arrastrar justo cuando aparecía el overlay, a veces la selección no empezaba y había que soltar y volver a arrastrar: el overlay se mostraba antes de cargar el modo de captura. Ahora solo aparece cuando ya responde al ratón
+- Al cambiar al modo Ventana dentro del overlay rectangular o de forma libre, la captura se hacía de nuevo sobre la pantalla en vivo tras cerrar el overlay, y podía salir algo distinto de lo que se veía al elegir. Ahora se recorta de la imagen congelada, como en el overlay de ventana
+
 ## [1.4.0] - 2026-10-26
 
 ### Added
@@ -110,7 +126,8 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Changed
 - Lectura automática de la versión de la app desde `Package.appxmanifest` para evitar mantener una versión duplicada en el código
 
-[Unreleased]: https://github.com/dony-aep/SnipShot/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/dony-aep/SnipShot/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/dony-aep/SnipShot/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/dony-aep/SnipShot/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/dony-aep/SnipShot/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/dony-aep/SnipShot/compare/v1.1.0...v1.2.0

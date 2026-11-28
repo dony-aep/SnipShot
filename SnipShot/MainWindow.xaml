@@ -158,6 +158,13 @@
                                     </StackPanel>
                                 </ListViewItem>
 
+                                <ListViewItem x:Name="MonitorModeItem" AutomationProperties.AutomationId="MonitorModeItem" Tag="Monitor" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <FontIcon Glyph="&#xE7F4;" FontSize="16"/>
+                                        <TextBlock Text="Monitor"/>
+                                    </StackPanel>
+                                </ListViewItem>
+
                                 <ListViewItem Tag="Forma Libre">
                                     <StackPanel Orientation="Horizontal" Spacing="12">
                                         <FontIcon Glyph="&#xF408;" FontSize="16"/>

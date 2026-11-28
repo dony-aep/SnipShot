@@ -4,6 +4,7 @@ paths:
   - "SnipShot/Services/ControlProtocol.cs"
   - "SnipShot/Services/ExternalControlService.cs"
   - "docs/cli.md"
+  - "skills/capturing-screenshots-with-snipshot/**"
 ---
 
 # Control externo (comando `snipshot`)
@@ -12,7 +13,7 @@ paths:
 
 - `ExternalControlService` abre un named pipe por sesión de Windows (`ControlProtocol.GetPipeName`) solo mientras «Permitir control externo» está activada. La E/S va en segundo plano; cada petición se ejecuta en el hilo de UI con `DispatcherQueue`, porque las capturas abren overlays.
 - El pipe usa `PipeOptions.CurrentUserOnly`: solo el mismo usuario y con el mismo nivel de elevación.
-- `MainWindow.HandleExternalControlRequestAsync` atiende los comandos. Solo se acepta una captura a la vez (`_externalCaptureGate`); la siguiente recibe `busy`.
+- `MainWindow.HandleExternalControlRequestAsync` atiende los comandos. Solo se acepta una captura a la vez (`_captureGate`, compartido con el atajo, el botón y la bandeja); la siguiente recibe `busy`.
 
 ## Protocolo
 

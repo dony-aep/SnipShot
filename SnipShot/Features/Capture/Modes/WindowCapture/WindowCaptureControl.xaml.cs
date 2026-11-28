@@ -252,6 +252,8 @@ namespace SnipShot.Features.Capture.Modes.WindowCapture
         // modo actual dejaría el flyout abierto.
         private void CaptureModeButton_Click(object sender, RoutedEventArgs e)
         {
+            // Se mira al abrir porque se puede conectar o quitar una pantalla con el overlay abierto.
+            MonitorModeItem.Visibility = WindowHelper.MonitorModeVisibility();
             FlyoutHelper.ShowOverSelectedItem(CaptureModeButton, CaptureModeList);
         }
 
@@ -280,6 +282,10 @@ namespace SnipShot.Features.Capture.Modes.WindowCapture
                 case "Pantalla Completa":
                     UpdateCaptureModeIcon("&#xE9A6;");
                     RaiseModeChangeRequested(CaptureMode.FullScreen);
+                    break;
+                case "Monitor":
+                    UpdateCaptureModeIcon("&#xE7F4;");
+                    RaiseModeChangeRequested(CaptureMode.Monitor);
                     break;
                 case "Forma Libre":
                     UpdateCaptureModeIcon("&#xF408;");

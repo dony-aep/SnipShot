@@ -1,16 +1,18 @@
 ---
 name: capturing-screenshots-with-snipshot
-description: "Toma capturas con el comando snipshot de SnipShot: pantalla completa, una ventana o una parte de ella aunque esté tapada, una región por coordenadas, o un área que marca el usuario. Devuelve la ruta del PNG. Usar cuando el usuario pida una captura, un pantallazo o un screenshot, o cuando necesites ver una ventana de escritorio para comprobar un cambio. Takes screenshots with the SnipShot CLI."
+description: "Toma capturas con el comando snipshot de SnipShot: pantalla completa o un solo monitor, una ventana o una parte de ella aunque esté tapada, una región por coordenadas, o un área que marca el usuario. Devuelve la ruta del PNG. Usar cuando el usuario pida una captura, un pantallazo o un screenshot, o cuando necesites ver una ventana de escritorio para comprobar un cambio. Takes screenshots with the SnipShot CLI."
 ---
 
 # Capturas con SnipShot
 
-`snipshot` se instala con SnipShot 1.3.0 o superior y queda en el PATH; `--rect` en capturas de ventana necesita la 1.4.0. Si el comando no existe, la app no está instalada: indícale al usuario que la descargue de https://github.com/dony-aep/SnipShot/releases. Cada comando escribe una sola línea JSON en la salida estándar y sale con un código que resume el resultado. Si SnipShot está cerrado, las capturas lo abren en la bandeja; `status` no.
+`snipshot` se instala con SnipShot 1.3.0 o superior y queda en el PATH. `--rect` en capturas de ventana necesita la 1.4.0, y `list-monitors` y `--monitor`, la 1.5.0. Si el comando no existe, la app no está instalada: indícale al usuario que la descargue de https://github.com/dony-aep/SnipShot/releases. Cada comando escribe una sola línea JSON en la salida estándar y sale con un código que resume el resultado. Si SnipShot está cerrado, las capturas lo abren en la bandeja; `status` no.
 
 ## Comandos
 
 ```bash
 snipshot capture fullscreen [--out <archivo.png>] [--clipboard] [--delay <segundos>]
+snipshot list-monitors
+snipshot capture fullscreen --monitor <n>
 snipshot list-windows
 snipshot capture window --hwnd <hwnd> [--out <archivo.png>] [--clipboard] [--delay <segundos>]
 snipshot capture window --process <nombre> | --title <texto>
@@ -33,6 +35,10 @@ Todos admiten `--out`, `--clipboard` y `--delay`.
 - `--clipboard` deja además la imagen en el portapapeles. `--delay` espera de 0 a 30 segundos antes de capturar.
 - La captura de ventana funciona aunque la ventana esté tapada. Las minimizadas no aparecen en `list-windows` y no se pueden capturar.
 - `--rect` va en píxeles físicos. Con `capture window` las coordenadas parten de la esquina superior izquierda de la ventana. Con `capture region` son de pantalla: un monitor a la izquierda del principal tiene X negativa, y las posiciones de `list-windows` sirven de referencia.
+
+## Capturar un monitor
+
+`capture fullscreen` sin más junta todos los monitores en una imagen. Si el usuario pide «la pantalla» o «el monitor principal» y hay varios, ejecuta `snipshot list-monitors`: cada monitor trae `number`, `primary`, posición y tamaño. Captura el que pida con `--monitor <number>`; si dice «el principal», el de `primary: true`; si dice «el de la izquierda», el de menor `x`. Los números van de izquierda a derecha y no tienen por qué coincidir con los de Configuración de Windows. Si no queda claro cuál quiere, pregunta.
 
 ## Capturas interactivas
 
@@ -72,7 +78,7 @@ Indica al usuario `capture.path` tal cual. Para comprobar o describir lo captura
 | 0 | | Éxito |
 | 1 | `internal` | Muestra `error.message`; suele ser una ruta de `--out` sin permiso de escritura |
 | 2 | `ambiguous` | La respuesta trae las candidatas en `windows`; repite con `--hwnd` o pregunta cuál |
-| 2 | `not_found` | Ninguna ventana coincide; ejecuta `list-windows` |
+| 2 | `not_found` | Ninguna ventana coincide (ejecuta `list-windows`) o no existe ese monitor (ejecuta `list-monitors`) |
 | 2 | `invalid_request` | Argumentos mal formados; corrige según `error.message` |
 | 3 | `cancelled` | El usuario canceló el overlay; no repitas sin preguntarle |
 | 3 | `timeout` | Nadie completó el overlay a tiempo; pregunta si quiere intentarlo otra vez |

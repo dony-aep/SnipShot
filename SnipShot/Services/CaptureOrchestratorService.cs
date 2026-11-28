@@ -29,6 +29,7 @@ namespace SnipShot.Services
         private string _borderColorHex = "#FF000000";
         private double _borderThickness = 1.0;
         private bool _hideOnCapture = true;
+        private ShadeOverlayWindow? _activeOverlay;
 
         /// <summary>
         /// Evento que se dispara cuando una captura se completa exitosamente
@@ -73,6 +74,18 @@ namespace SnipShot.Services
         public void SetHideOnCapture(bool hideOnCapture)
         {
             _hideOnCapture = hideOnCapture;
+        }
+
+        /// <summary>
+        /// Trae al frente el overlay abierto, si lo hay. Se llama al pulsar el atajo con una
+        /// captura en curso, por si el usuario cambió de ventana con el overlay abierto.
+        /// </summary>
+        public void BringActiveOverlayToFront()
+        {
+            if (_activeOverlay != null)
+            {
+                WindowConfigurationHelper.ForceForeground(_activeOverlay);
+            }
         }
 
         /// <summary>
@@ -242,17 +255,12 @@ namespace SnipShot.Services
                     return;
                 }
 
+                // Solo llega una región sin bitmap si el usuario cambió al modo Ventana dentro
+                // del overlay. Se recorta antes de cualquier await, como en OpenWindowOverlayWithResult.
                 if (args.SelectedRegion.HasValue)
                 {
+                    var screenshot = CropFromBackground(fullScreenBitmap, virtualBounds, args.SelectedRegion.Value);
                     overlay.CloseOverlay();
-                    await Task.Delay(75);
-
-                    var region = args.SelectedRegion.Value;
-                    var screenshot = await _screenCaptureService.CaptureRegionAsync(
-                        region.X,
-                        region.Y,
-                        region.Width,
-                        region.Height);
 
                     if (screenshot != null)
                     {
@@ -279,6 +287,7 @@ namespace SnipShot.Services
 
             using var cancellation = RegisterOverlayCancellation(overlay, cancellationToken);
 
+            _activeOverlay = overlay;
             try
             {
                 await overlay.WaitForCompletionAsync();
@@ -287,6 +296,7 @@ namespace SnipShot.Services
             }
             finally
             {
+                _activeOverlay = null;
                 overlay.CloseOverlay();
                 fullScreenBitmap.Dispose();
             }
@@ -434,12 +444,14 @@ namespace SnipShot.Services
 
             using var cancellation = RegisterOverlayCancellation(overlay, cancellationToken);
 
+            _activeOverlay = overlay;
             try
             {
                 await overlay.WaitForCompletionAsync();
             }
             finally
             {
+                _activeOverlay = null;
                 overlay.CloseOverlay();
                 backgroundBitmap.Dispose();
             }
@@ -448,7 +460,16 @@ namespace SnipShot.Services
         /// <summary>
         /// Ejecuta una captura de forma libre con overlay de selección
         /// </summary>
-        public async Task<SoftwareBitmap?> CaptureFreeFormAsync(CancellationToken cancellationToken = default)
+        public Task<SoftwareBitmap?> CaptureFreeFormAsync(CancellationToken cancellationToken = default) =>
+            CaptureWithOverlayAsync(CaptureMode.FreeForm, cancellationToken);
+
+        /// <summary>
+        /// Abre el overlay para elegir un monitor y lo recorta del fondo congelado.
+        /// </summary>
+        public Task<SoftwareBitmap?> CaptureMonitorAsync(CancellationToken cancellationToken = default) =>
+            CaptureWithOverlayAsync(CaptureMode.Monitor, cancellationToken);
+
+        private async Task<SoftwareBitmap?> CaptureWithOverlayAsync(CaptureMode mode, CancellationToken cancellationToken)
         {
             // 1. Capturar la pantalla mientras la ventana principal está cloaked
             var backgroundBitmap = await _screenCaptureService.CaptureFullScreenAsync();
@@ -466,7 +487,7 @@ namespace SnipShot.Services
             SoftwareBitmap? resultBitmap = null;
             var completionSource = new TaskCompletionSource<bool>();
 
-            await OpenFreeFormOverlayWithResult(backgroundBitmap, virtualBounds,
+            await OpenSelectionOverlayWithResult(backgroundBitmap, virtualBounds, mode,
                 (bitmap) =>
                 {
                     resultBitmap = bitmap;
@@ -480,11 +501,12 @@ namespace SnipShot.Services
         }
 
         /// <summary>
-        /// Abre el overlay de forma libre y devuelve el resultado via callbacks
+        /// Abre el overlay de forma libre o de monitor y devuelve el resultado via callbacks
         /// </summary>
-        private async Task OpenFreeFormOverlayWithResult(
+        private async Task OpenSelectionOverlayWithResult(
             SoftwareBitmap backgroundBitmap,
             RectInt32 virtualBounds,
+            CaptureMode mode,
             Action<SoftwareBitmap> onCompleted,
             Action onCancelled,
             CancellationToken cancellationToken = default)
@@ -492,7 +514,7 @@ namespace SnipShot.Services
             var overlay = new ShadeOverlayWindow(
                 backgroundBitmap,
                 virtualBounds,
-                CaptureMode.FreeForm);
+                mode);
 
             ApplyThemeToOverlay?.Invoke(this, overlay);
 
@@ -509,15 +531,8 @@ namespace SnipShot.Services
 
                 if (args.SelectedRegion.HasValue)
                 {
+                    var screenshot = CropFromBackground(backgroundBitmap, virtualBounds, args.SelectedRegion.Value);
                     overlay.CloseOverlay();
-                    await Task.Delay(75);
-
-                    var region = args.SelectedRegion.Value;
-                    var screenshot = await _screenCaptureService.CaptureRegionAsync(
-                        region.X,
-                        region.Y,
-                        region.Width,
-                        region.Height);
 
                     if (screenshot != null)
                     {
@@ -543,12 +558,14 @@ namespace SnipShot.Services
 
             using var cancellation = RegisterOverlayCancellation(overlay, cancellationToken);
 
+            _activeOverlay = overlay;
             try
             {
                 await overlay.WaitForCompletionAsync();
             }
             finally
             {
+                _activeOverlay = null;
                 overlay.CloseOverlay();
                 backgroundBitmap.Dispose();
             }

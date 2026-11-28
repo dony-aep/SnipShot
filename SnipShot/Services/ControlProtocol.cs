@@ -30,6 +30,7 @@ namespace SnipShot.Services
             public const string Status = "status";
             public const string Capture = "capture";
             public const string ListWindows = "list-windows";
+            public const string ListMonitors = "list-monitors";
         }
 
         public static class CaptureModes
@@ -134,7 +135,7 @@ namespace SnipShot.Services
 
             error = parsed.Command switch
             {
-                Commands.Status or Commands.ListWindows => null,
+                Commands.Status or Commands.ListWindows or Commands.ListMonitors => null,
                 Commands.Capture => ValidateCapture(parsed),
                 _ => new ControlError(ErrorCodes.UnknownCommand, $"Comando desconocido: {parsed.Command}."),
             };
@@ -174,6 +175,20 @@ namespace SnipShot.Services
             {
                 return new ControlError(ErrorCodes.InvalidRequest,
                     "hwnd, title, process e interactive solo se usan con el modo window.");
+            }
+
+            if (request.Monitor is { } monitor)
+            {
+                if (request.Mode != CaptureModes.FullScreen)
+                {
+                    return new ControlError(ErrorCodes.InvalidRequest, "monitor solo se usa con el modo fullscreen.");
+                }
+
+                if (monitor < 1)
+                {
+                    return new ControlError(ErrorCodes.InvalidRequest,
+                        $"Los monitores se numeran desde 1, como los da list-monitors: {monitor}.");
+                }
             }
 
             if (request.Rect is { } rect)
@@ -262,6 +277,18 @@ namespace SnipShot.Services
 
             return [];
         }
+
+        /// <summary>
+        /// Numera los monitores de izquierda a derecha y, en la misma columna, de arriba abajo.
+        /// No se usa el número de Configuración de Windows porque ninguna API lo da de forma
+        /// fiable; este orden se puede deducir mirando el escritorio.
+        /// </summary>
+        public static MonitorEntry[] NumberMonitors(IEnumerable<(int X, int Y, int Width, int Height, bool Primary)> monitors) =>
+            monitors
+                .OrderBy(m => m.X)
+                .ThenBy(m => m.Y)
+                .Select((m, i) => new MonitorEntry(i + 1, m.Primary, m.X, m.Y, m.Width, m.Height))
+                .ToArray();
 
         private static string StripExe(string processName) =>
             processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? processName[..^4] : processName;
@@ -354,6 +381,11 @@ namespace SnipShot.Services
         /// Segundos de espera en las capturas interactivas; 0 usa el valor por defecto.
         /// </summary>
         public int TimeoutSeconds { get; init; }
+
+        /// <summary>
+        /// En el modo fullscreen, captura solo este monitor, con el número que da list-monitors.
+        /// </summary>
+        public int? Monitor { get; init; }
     }
 
     /// <summary>
@@ -381,6 +413,8 @@ namespace SnipShot.Services
         /// </summary>
         public WindowEntry[]? Windows { get; init; }
 
+        public MonitorEntry[]? Monitors { get; init; }
+
         public static ControlResponse Failure(string code, string message) =>
             new() { Ok = false, Error = new ControlError(code, message) };
 
@@ -404,12 +438,22 @@ namespace SnipShot.Services
         /// Ventana capturada, en el modo window.
         /// </summary>
         public WindowEntry? Window { get; init; }
+
+        /// <summary>
+        /// Monitor capturado, en el modo fullscreen con monitor.
+        /// </summary>
+        public MonitorEntry? Monitor { get; init; }
     }
 
     /// <summary>
     /// Ventana capturable. Las coordenadas son de pantalla, en píxeles físicos.
     /// </summary>
     internal sealed record WindowEntry(long Hwnd, string Title, string Process, int ProcessId, int X, int Y, int Width, int Height);
+
+    /// <summary>
+    /// Monitor conectado. Las coordenadas son de pantalla, en píxeles físicos.
+    /// </summary>
+    internal sealed record MonitorEntry(int Number, bool Primary, int X, int Y, int Width, int Height);
 
     [JsonSourceGenerationOptions(
         PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,

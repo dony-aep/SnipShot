@@ -5,15 +5,16 @@
   xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
+  xmlns:uap11="http://schemas.microsoft.com/appx/manifest/uap/windows10/11"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap5 desktop desktop4 rescap">
+  IgnorableNamespaces="uap uap5 uap11 desktop desktop4 rescap">
 
   <Identity
     Name="f2fd9cec-af14-44d0-b01c-89bef529d4ba"
     Publisher="CN=doney"
-    Version="1.4.0.0" />
+    Version="1.5.0.0" />
 
   <mp:PhoneIdentity PhoneProductId="f2fd9cec-af14-44d0-b01c-89bef529d4ba" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
 
@@ -82,5 +83,6 @@
 
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
+    <uap11:Capability Name="graphicsCaptureWithoutBorder" />
   </Capabilities>
 </Package>

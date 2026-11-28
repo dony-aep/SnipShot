@@ -239,6 +239,35 @@ public class ControlProtocolTests
     }
 
     [TestMethod]
+    public void ListMonitors_SeAcepta()
+    {
+        Assert.IsTrue(ControlProtocol.TryParseRequest("{\"version\":1,\"command\":\"list-monitors\"}", out var peticion, out _));
+        Assert.AreEqual(ControlProtocol.Commands.ListMonitors, peticion.Command);
+    }
+
+    [TestMethod]
+    [DataRow(1, "el primero")]
+    [DataRow(2, "otro monitor; que exista lo comprueba la app al capturar")]
+    public void PantallaCompletaDeUnMonitor_SeAcepta(int monitor, string caso)
+    {
+        var linea = Captura($"\"mode\":\"fullscreen\",\"monitor\":{monitor}");
+
+        Assert.IsTrue(ControlProtocol.TryParseRequest(linea, out var peticion, out var error), $"{caso}: {error?.Message}");
+        Assert.AreEqual(monitor, peticion.Monitor, caso);
+        Assert.IsFalse(ControlProtocol.IsInteractive(peticion), "un monitor por número se captura sin overlay");
+    }
+
+    [TestMethod]
+    [DataRow("\"mode\":\"fullscreen\",\"monitor\":0", "los monitores se numeran desde 1")]
+    [DataRow("\"mode\":\"fullscreen\",\"monitor\":-1", "monitor negativo")]
+    [DataRow("\"mode\":\"region\",\"monitor\":1", "monitor con el modo region")]
+    [DataRow("\"mode\":\"window\",\"hwnd\":1,\"monitor\":1", "monitor con el modo window")]
+    public void MonitorIncorrecto_EsPeticionInvalida(string campos, string motivo)
+    {
+        AssertRechazada(Captura(campos), ControlProtocol.ErrorCodes.InvalidRequest, motivo);
+    }
+
+    [TestMethod]
     public void PeticionDeCapturaDelCli_ConservaSusOpciones()
     {
         var enviada = new ControlRequest
@@ -305,7 +334,65 @@ public class ControlProtocolTests
 
     #endregion
 
+    #region Numeración de monitores
+
+    [TestMethod]
+    public void Monitores_SeNumeranDeIzquierdaADerecha()
+    {
+        // El principal está a la derecha: el número no depende de cuál es el principal ni del
+        // orden en que los enumera Windows.
+        var monitores = ControlProtocol.NumberMonitors(
+        [
+            (0, 0, 1920, 1080, true),
+            (-1920, 0, 1920, 1080, false),
+        ]);
+
+        CollectionAssert.AreEqual(
+            new MonitorEntry[]
+            {
+                new(1, false, -1920, 0, 1920, 1080),
+                new(2, true, 0, 0, 1920, 1080),
+            },
+            monitores);
+    }
+
+    [TestMethod]
+    public void MonitoresEnLaMismaColumna_SeNumeranDeArribaAbajo()
+    {
+        var monitores = ControlProtocol.NumberMonitors(
+        [
+            (1920, 0, 1920, 1080, false),
+            (0, 1080, 1920, 1080, false),
+            (0, 0, 1920, 1080, true),
+        ]);
+
+        CollectionAssert.AreEqual(
+            new[] { (0, 0), (0, 1080), (1920, 0) },
+            monitores.Select(m => (m.X, m.Y)).ToArray());
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, monitores.Select(m => m.Number).ToArray());
+    }
+
+    #endregion
+
     #region Respuestas
+
+    [TestMethod]
+    public void ListaDeMonitoresYMonitorCapturado_SobrevivenAlViajeDeIdaYVuelta()
+    {
+        var monitor = new MonitorEntry(2, true, 1920, 0, 1920, 1080);
+        var enviada = new ControlResponse
+        {
+            Ok = true,
+            Monitors = [new MonitorEntry(1, false, 0, 0, 1920, 1080), monitor],
+            Capture = new CaptureResult(@"C:\a.png", 1920, 1080, "fullscreen") { Monitor = monitor },
+        };
+
+        var recibida = ControlProtocol.ParseResponse(ControlProtocol.SerializeResponse(enviada));
+
+        Assert.IsNotNull(recibida?.Monitors);
+        CollectionAssert.AreEqual(enviada.Monitors, recibida.Monitors);
+        Assert.AreEqual(monitor, recibida.Capture?.Monitor);
+    }
 
     [TestMethod]
     public void RespuestaAmbigua_LlevaLasVentanasCandidatas()

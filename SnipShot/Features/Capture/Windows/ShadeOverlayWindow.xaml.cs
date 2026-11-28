@@ -1,6 +1,4 @@
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using System;
 using System.Collections.Generic;
@@ -10,6 +8,7 @@ using Windows.Graphics.Imaging;
 using SnipShot.Features.Capture.Modes.Base;
 using SnipShot.Features.Capture.Modes.ColorPicker;
 using SnipShot.Features.Capture.Modes.FreeForm;
+using SnipShot.Features.Capture.Modes.MonitorCapture;
 using SnipShot.Features.Capture.Modes.Rectangular;
 using SnipShot.Features.Capture.Modes.WindowCapture;
 using SnipShot.Helpers.UI;
@@ -135,60 +134,37 @@ namespace SnipShot.Features.Capture.Windows
         {
             try
             {
-                // 1. Preparar el bitmap de fondo (ya pre-convertido desde el servicio)
                 await PrepareBackgroundAsync();
-                
-                // 2. Esperar a que la imagen de fondo esté completamente renderizada
-                var imageRendered = await WindowConfigurationHelper.WaitForImageRenderAsync(
-                    BackgroundImage, 
+
+                await WindowConfigurationHelper.WaitForImageRenderAsync(
+                    BackgroundImage,
                     this.DispatcherQueue,
                     timeoutMs: 500);
-                
-                // 3. Ahora que el fondo está listo, mostrar el shade con animación suave
-                await ShowShadeLayerAsync();
-                
-                // 4. Esperar ciclos adicionales para estabilidad visual
-                await WindowConfigurationHelper.WaitForLayoutAsync(this.DispatcherQueue, 2);
-                
-                // 5. Mostrar la ventana (quitar cloak)
-                WindowConfigurationHelper.UncloakWindow(this);
-                
-                // 6. Cargar el modo inicial
+
+                // La ventana sigue con cloak: una animación aquí solo retrasaría la aparición.
+                ShadeLayer.Opacity = 1;
+
+                // El modo se carga antes de quitar el cloak. Si el overlay se viera sin modo, el
+                // clic que el usuario hiciera en ese intervalo no llegaría a ningún control y
+                // la selección no empezaría: había que soltar y volver a arrastrar.
                 await SwitchToModeAsync(_initialMode);
+                if (_overlayClosed) return;
+
+                await WindowConfigurationHelper.WaitForRenderedFramesAsync(3);
+                WindowConfigurationHelper.UncloakWindow(this);
+                WindowConfigurationHelper.ForceForeground(this);
             }
             catch (Exception ex)
             {
                 // En caso de error, intentar mostrar la ventana de todas formas
                 System.Diagnostics.Debug.WriteLine($"Error en OnRootGridLoaded: {ex.Message}");
+                if (_overlayClosed) return;
                 WindowConfigurationHelper.UncloakWindow(this);
-                await SwitchToModeAsync(_initialMode);
+                if (_currentMode == null)
+                {
+                    await SwitchToModeAsync(_initialMode);
+                }
             }
-        }
-
-        /// <summary>
-        /// Muestra el ShadeLayer con una transición suave de opacidad.
-        /// </summary>
-        private async Task ShowShadeLayerAsync()
-        {
-            // Animar la opacidad del shade de 0 a 1
-            var animation = new DoubleAnimation
-            {
-                From = 0,
-                To = 1,
-                Duration = new Duration(TimeSpan.FromMilliseconds(100)),
-                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-            };
-            
-            var storyboard = new Storyboard();
-            Storyboard.SetTarget(animation, ShadeLayer);
-            Storyboard.SetTargetProperty(animation, "Opacity");
-            storyboard.Children.Add(animation);
-            
-            var tcs = new TaskCompletionSource<bool>();
-            storyboard.Completed += (s, e) => tcs.TrySetResult(true);
-            storyboard.Begin();
-            
-            await tcs.Task;
         }
 
         #endregion
@@ -357,6 +333,7 @@ namespace SnipShot.Features.Capture.Windows
                 CaptureMode.Rectangular => CreateRectangularMode(),
                 CaptureMode.FreeForm => CreateFreeFormMode(),
                 CaptureMode.Window => CreateWindowMode(),
+                CaptureMode.Monitor => new MonitorCaptureControl(),
                 CaptureMode.ColorPicker => CreateColorPickerMode(),
                 CaptureMode.FullScreen => null, // FullScreen no necesita un modo, usa el bitmap directamente
                 _ => null
