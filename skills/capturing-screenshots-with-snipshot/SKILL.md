@@ -5,7 +5,7 @@ description: "Toma capturas con el comando snipshot de SnipShot: pantalla comple
 
 # Capturas con SnipShot
 
-`snipshot` se instala con SnipShot 1.3.0 o superior y queda en el PATH; `--rect` en capturas de ventana necesita la 1.4.0; `list-monitors` y `--monitor`, la 1.5.0. Si el comando no existe, la app no está instalada: indícale al usuario que la descargue de https://github.com/dony-aep/SnipShot/releases. Cada comando escribe una sola línea JSON en la salida estándar y sale con un código que resume el resultado. Si SnipShot está cerrado, las capturas lo abren en la bandeja; `status` no.
+`snipshot` se instala con SnipShot 1.3.0 o superior y queda en el PATH. `--rect` en capturas de ventana necesita la 1.4.0, y `list-monitors` y `--monitor`, la 1.5.0. Si el comando no existe, la app no está instalada: indícale al usuario que la descargue de https://github.com/dony-aep/SnipShot/releases. Cada comando escribe una sola línea JSON en la salida estándar y sale con un código que resume el resultado. Si SnipShot está cerrado, las capturas lo abren en la bandeja; `status` no.
 
 ## Comandos
 

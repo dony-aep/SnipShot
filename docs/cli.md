@@ -5,7 +5,7 @@
 ## Requisitos
 
 - SnipShot 1.3.0 o superior. El comando se instala con la app y queda disponible en cualquier terminal nueva; no hay que tocar el PATH. `--rect` en `capture window` necesita la 1.4.0; `list-monitors` y `--monitor`, la 1.5.0.
-- La opción **Permitir control externo** activada en Configuración > General. Viene desactivada: mientras lo esté, ningún proceso puede pedir capturas a la app.
+- La opción «Permitir control externo» activada en Configuración > General. Viene desactivada: mientras lo esté, ningún proceso puede pedir capturas a la app.
 - La terminal y SnipShot con el mismo nivel de elevación. Una terminal abierta como administrador no puede conectar con una app que no lo está.
 
 Si SnipShot está cerrado, cualquier captura lo abre en la bandeja, sin mostrar la ventana, y espera hasta 15 segundos a que responda. `status` nunca abre la app.
@@ -50,6 +50,8 @@ Se usa exactamente uno de estos selectores:
 
 Si el selector encaja con varias ventanas, no se captura nada: la respuesta trae las candidatas para repetir con `--hwnd`.
 
+Las apps de la Microsoft Store aparecen en `list-windows` con el proceso `ApplicationFrameHost`, que comparten todas. Para ellas usa `--title` o `--hwnd`.
+
 ### Elegir el monitor
 
 Los monitores se numeran desde 1, de izquierda a derecha y, si hay varios en la misma columna, de arriba abajo. No coincide por fuerza con el número que muestra Configuración > Pantalla, que Windows no expone de forma fiable. `list-monitors` dice cuál es cada uno:
@@ -59,8 +61,6 @@ Los monitores se numeran desde 1, de izquierda a derecha y, si hay varios en la 
 ```
 
 Un número que no existe responde `not_found` con cuántos monitores hay.
-
-Las apps de la Microsoft Store aparecen en `list-windows` con el proceso `ApplicationFrameHost`, que comparten todas. Para ellas usa `--title` o `--hwnd`.
 
 ### Opciones de captura
 
@@ -184,7 +184,7 @@ Para un solo proyecto, cópiala en su carpeta `.claude\skills\`. Claude Code la 
 
 ## Cómo funciona
 
-SnipShot abre un named pipe propio de la sesión de Windows mientras **Permitir control externo** está activado. El pipe solo acepta conexiones del mismo usuario y con el mismo nivel de elevación. El comando envía una petición JSON por él, la app la valida, captura y responde.
+SnipShot abre un named pipe propio de la sesión de Windows mientras «Permitir control externo» está activado. El pipe solo acepta conexiones del mismo usuario y con el mismo nivel de elevación. El comando envía una petición JSON por él, la app la valida, captura y responde.
 
 El protocolo lleva un número de versión. Si actualizas SnipShot a una versión con otro protocolo y la instancia antigua sigue abierta en la bandeja, la respuesta es `unsupported_version` con un mensaje que pide reiniciarla.
 
@@ -192,9 +192,9 @@ El protocolo lleva un número de versión. Si actualizas SnipShot a una versión
 
 | Respuesta | Qué hacer |
 |---|---|
-| `disabled` | Activa **Permitir control externo** en Configuración > General |
+| `disabled` | Activa «Permitir control externo» en Configuración > General |
 | `not_running` tras abrir la app | Comprueba que el control externo está activado; sin él, la app arranca pero no responde |
 | `access_denied` | Abre la terminal sin elevar, o ejecuta SnipShot con el mismo nivel que la terminal |
 | `not_found` con una ventana abierta | Restáurala si está minimizada; las minimizadas no aparecen en `list-windows` |
 | `busy` | Termina o cancela el overlay abierto |
-| La imagen incluye la ventana de SnipShot | Activa **Ocultar al capturar**; la captura respeta esa opción igual que el botón |
+| La imagen incluye la ventana de SnipShot | Activa «Ocultar al capturar»; la captura respeta esa opción igual que el botón |

@@ -7,6 +7,7 @@ App de captura de pantalla para Windows 11, hecha con WinUI 3 y el Windows App S
 ### Modos de captura
 
 - Pantalla completa: todos los monitores.
+- Monitor: con dos o más, el monitor en el que haces clic.
 - Región rectangular: el área que arrastras.
 - Forma libre: el contorno que trazas.
 - Ventana: la ventana en la que haces clic.
@@ -33,7 +34,7 @@ Rectángulos, círculos, líneas, flechas y estrellas, con relleno opcional; bol
 
 ### Control desde la terminal
 
-El comando `snipshot` pide capturas desde la terminal, un script o un agente de IA y devuelve la ruta del PNG en JSON. Captura la pantalla completa, una ventana concreta aunque esté tapada, una región por coordenadas, o el área, la forma libre o la ventana que elijas en el overlay. `snipshot list-windows` lista las ventanas capturables. Está desactivado por defecto: hay que activar «Permitir control externo» en Configuración.
+El comando `snipshot` pide capturas desde la terminal, un script o un agente de IA y devuelve la ruta del PNG en JSON. Captura la pantalla completa o un solo monitor, una ventana concreta aunque esté tapada, una región por coordenadas, o el área, la forma libre o la ventana que elijas en el overlay. `snipshot list-windows` y `snipshot list-monitors` listan las ventanas y los monitores. Está desactivado por defecto: hay que activar «Permitir control externo» en Configuración.
 
 ## Tecnologías
 
