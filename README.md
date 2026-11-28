@@ -59,14 +59,14 @@ Descarga el `.msixbundle` y el `.cer` de la [última release](https://github.com
 El paquete está firmado con un certificado autofirmado, así que la primera vez hay que confiar en él. En PowerShell como administrador:
 
 ```powershell
-Import-Certificate -FilePath .\SnipShot_1.4.0.0_x64_arm64.cer `
+Import-Certificate -FilePath .\SnipShot_1.5.0.0_x64_arm64.cer `
     -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
 Después se instala con doble clic en el paquete, o desde PowerShell:
 
 ```powershell
-Add-AppxPackage .\SnipShot_1.4.0.0_x64_arm64.msixbundle
+Add-AppxPackage .\SnipShot_1.5.0.0_x64_arm64.msixbundle
 ```
 
 Si vienes de la 1.2.0 o de una anterior, importa también el `.cer` de la 1.3.0, porque el certificado cambió. La app se actualiza encima de la instalada y conserva su configuración.

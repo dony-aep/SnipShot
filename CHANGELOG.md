@@ -7,6 +7,8 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-11-27
+
 ### Added
 - Modo de captura «Monitor», disponible cuando hay más de una pantalla: resalta el monitor que está bajo el cursor y lo captura entero con un clic, sin el resto del escritorio. Está en el desplegable de modos de la ventana principal y del overlay, y el atajo lo usa si es el modo elegido
 - `snipshot list-monitors` lista los monitores con su número, cuál es el principal, su posición y su tamaño, y `snipshot capture fullscreen --monitor <n>` captura solo uno de ellos
@@ -124,7 +126,8 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Changed
 - Lectura automática de la versión de la app desde `Package.appxmanifest` para evitar mantener una versión duplicada en el código
 
-[Unreleased]: https://github.com/dony-aep/SnipShot/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/dony-aep/SnipShot/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/dony-aep/SnipShot/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/dony-aep/SnipShot/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/dony-aep/SnipShot/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/dony-aep/SnipShot/compare/v1.1.0...v1.2.0
