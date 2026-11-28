@@ -29,6 +29,8 @@ namespace SnipShot.Models
         /// </summary>
         internal delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
+        internal delegate bool MonitorEnumProc(IntPtr monitor, IntPtr hdc, in RECT bounds, IntPtr data);
+
         /// <summary>
         /// Procedimiento de ventana, usado tanto para el subclassing como para la ventana
         /// oculta que atiende los mensajes de la bandeja.
@@ -53,6 +55,12 @@ namespace SnipShot.Models
 
         [DllImport("user32.dll")]
         internal static extern IntPtr GetActiveWindow();
+
+        [DllImport("user32.dll")]
+        internal static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        internal static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
 
         [DllImport("user32.dll")]
         internal static extern bool IsIconic(IntPtr hWnd);
@@ -118,6 +126,9 @@ namespace SnipShot.Models
         #endregion
 
         #region user32 - Monitores y métricas
+
+        [DllImport("user32.dll")]
+        internal static extern bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, MonitorEnumProc callback, IntPtr data);
 
         [DllImport("user32.dll")]
         internal static extern int GetSystemMetrics(int nIndex);
@@ -293,6 +304,9 @@ namespace SnipShot.Models
 
         [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode)]
         internal static extern IntPtr GetModuleHandle(string? lpModuleName);
+
+        [DllImport("kernel32.dll")]
+        internal static extern uint GetCurrentThreadId();
 
         [DllImport("kernel32.dll", SetLastError = true)]
         internal static extern IntPtr GlobalAlloc(uint uFlags, UIntPtr dwBytes);

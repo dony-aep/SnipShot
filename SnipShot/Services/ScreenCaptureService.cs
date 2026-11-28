@@ -11,8 +11,9 @@ using static SnipShot.Models.NativeMethods;
 namespace SnipShot.Services
 {
     /// <summary>
-    /// Servicio para captura de pantalla utilizando Windows GDI32 API.
-    /// Proporciona métodos para capturar el escritorio virtual completo o regiones específicas.
+    /// Captura el escritorio virtual completo, una región o una ventana. La pantalla se captura
+    /// con Windows.Graphics.Capture (ve los juegos y vídeos a pantalla completa) y, si no está
+    /// disponible, con GDI; las ventanas, con PrintWindow.
     /// </summary>
     public class ScreenCaptureService
     {
@@ -29,58 +30,16 @@ namespace SnipShot.Services
 
         #endregion
 
-        #region Windows API Imports
-
-        #endregion
-
-        #region Structures
-
-
-        #endregion
-
         #region Public Methods
 
         /// <summary>
         /// Captura todo el escritorio virtual (todas las pantallas conectadas).
         /// </summary>
         /// <returns>SoftwareBitmap con la captura completa, o null si falla.</returns>
-        public async Task<SoftwareBitmap?> CaptureFullScreenAsync()
+        public Task<SoftwareBitmap?> CaptureFullScreenAsync()
         {
-            return await Task.Run(() =>
-            {
-                IntPtr hdcScreen = IntPtr.Zero;
-                IntPtr hdcMemDC = IntPtr.Zero;
-                IntPtr hBitmap = IntPtr.Zero;
-
-                try
-                {
-                    // Obtener dimensiones de TODAS las pantallas (escritorio virtual)
-                    int screenLeft = GetSystemMetrics(SM_XVIRTUALSCREEN);
-                    int screenTop = GetSystemMetrics(SM_YVIRTUALSCREEN);
-                    int screenWidth = GetSystemMetrics(SM_CXVIRTUALSCREEN);
-                    int screenHeight = GetSystemMetrics(SM_CYVIRTUALSCREEN);
-
-                    // Crear contextos de dispositivo
-                    hdcScreen = GetDC(IntPtr.Zero);
-                    hdcMemDC = CreateCompatibleDC(hdcScreen);
-                    hBitmap = CreateCompatibleBitmap(hdcScreen, screenWidth, screenHeight);
-
-                    SelectObject(hdcMemDC, hBitmap);
-                    
-                    // Capturar desde la posición virtual (puede ser negativa si hay monitores a la izquierda)
-                    BitBlt(hdcMemDC, 0, 0, screenWidth, screenHeight, hdcScreen, screenLeft, screenTop, SRCCOPY);
-
-                    // Convertir a SoftwareBitmap
-                    return ConvertToBitmap(hdcScreen, hBitmap, screenWidth, screenHeight);
-                }
-                finally
-                {
-                    // Limpiar recursos
-                    if (hBitmap != IntPtr.Zero) DeleteObject(hBitmap);
-                    if (hdcMemDC != IntPtr.Zero) DeleteDC(hdcMemDC);
-                    if (hdcScreen != IntPtr.Zero) ReleaseDC(IntPtr.Zero, hdcScreen);
-                }
-            });
+            var bounds = GetVirtualScreenBounds();
+            return CaptureRegionAsync(bounds.X, bounds.Y, bounds.Width, bounds.Height);
         }
 
         /// <summary>
@@ -91,36 +50,13 @@ namespace SnipShot.Services
         /// <param name="width">Ancho de la región a capturar.</param>
         /// <param name="height">Alto de la región a capturar.</param>
         /// <returns>SoftwareBitmap con la región capturada, o null si falla.</returns>
-        public async Task<SoftwareBitmap?> CaptureRegionAsync(int x, int y, int width, int height)
+        public Task<SoftwareBitmap?> CaptureRegionAsync(int x, int y, int width, int height)
         {
-            return await Task.Run(() =>
+            return Task.Run(async () =>
             {
-                IntPtr hdcScreen = IntPtr.Zero;
-                IntPtr hdcMemDC = IntPtr.Zero;
-                IntPtr hBitmap = IntPtr.Zero;
-
-                try
-                {
-                    // Crear contextos de dispositivo
-                    hdcScreen = GetDC(IntPtr.Zero);
-                    hdcMemDC = CreateCompatibleDC(hdcScreen);
-                    hBitmap = CreateCompatibleBitmap(hdcScreen, width, height);
-
-                    SelectObject(hdcMemDC, hBitmap);
-                    
-                    // Capturar la región específica
-                    BitBlt(hdcMemDC, 0, 0, width, height, hdcScreen, x, y, SRCCOPY);
-
-                    // Convertir a SoftwareBitmap
-                    return ConvertToBitmap(hdcScreen, hBitmap, width, height);
-                }
-                finally
-                {
-                    // Limpiar recursos
-                    if (hBitmap != IntPtr.Zero) DeleteObject(hBitmap);
-                    if (hdcMemDC != IntPtr.Zero) DeleteDC(hdcMemDC);
-                    if (hdcScreen != IntPtr.Zero) ReleaseDC(IntPtr.Zero, hdcScreen);
-                }
+                if (width <= 0 || height <= 0) return null;
+                var bounds = new RectInt32(x, y, width, height);
+                return await GraphicsCaptureService.TryCaptureAsync(bounds) ?? CaptureWithGdi(bounds);
             });
         }
 
@@ -198,6 +134,31 @@ namespace SnipShot.Services
         #endregion
 
         #region Private Helper Methods
+
+        private SoftwareBitmap? CaptureWithGdi(RectInt32 bounds)
+        {
+            IntPtr screen = GetDC(IntPtr.Zero);
+            IntPtr memory = IntPtr.Zero;
+            IntPtr bitmap = IntPtr.Zero;
+            try
+            {
+                memory = CreateCompatibleDC(screen);
+                bitmap = CreateCompatibleBitmap(screen, bounds.Width, bounds.Height);
+                if (screen == IntPtr.Zero || memory == IntPtr.Zero || bitmap == IntPtr.Zero) return null;
+
+                IntPtr previous = SelectObject(memory, bitmap);
+                BitBlt(memory, 0, 0, bounds.Width, bounds.Height, screen, bounds.X, bounds.Y, SRCCOPY);
+                // GetDIBits exige que el bitmap ya no esté seleccionado en el DC.
+                SelectObject(memory, previous);
+                return ConvertToBitmap(screen, bitmap, bounds.Width, bounds.Height);
+            }
+            finally
+            {
+                if (memory != IntPtr.Zero) DeleteDC(memory);
+                if (bitmap != IntPtr.Zero) DeleteObject(bitmap);
+                if (screen != IntPtr.Zero) ReleaseDC(IntPtr.Zero, screen);
+            }
+        }
 
         /// <summary>
         /// Convierte un bitmap de GDI a SoftwareBitmap.

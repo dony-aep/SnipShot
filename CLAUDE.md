@@ -64,7 +64,7 @@ Todo el código de la app vive en `SnipShot/`:
 - `App.xaml.cs`, `MainWindow.xaml.cs`: arranque y ventana principal. Con la StartupTask o con el argumento `--background` la app arranca oculta en la bandeja.
 - `Features/Capture/`: flujos de captura en `Modes` (rectangular, forma libre, ventana, selector de color), `Annotations`, `Toolbars` y `Windows` (`ShadeOverlayWindow`, el overlay de selección).
 - `Features/Editor/`: `ImageEditorControl`, el editor de la captura.
-- `Services/`: `CaptureOrchestratorService` (coordina capturas y overlays), `ScreenCaptureService` (GDI y `PrintWindow`), `HotkeyService`, `NativeSystemTrayService`, `SettingsService`, `StartupService`, `UpdateService`, `DialogService`, y para el control externo `ExternalControlService` (servidor del pipe) y `ControlProtocol` (protocolo compartido con el CLI).
+- `Services/`: `CaptureOrchestratorService` (coordina capturas y overlays), `ScreenCaptureService` (pantalla con Windows.Graphics.Capture vía `GraphicsCaptureService` y GDI como respaldo; ventanas con `PrintWindow`), `HotkeyService`, `NativeSystemTrayService`, `SettingsService`, `StartupService`, `UpdateService`, `DialogService`, y para el control externo `ExternalControlService` (servidor del pipe) y `ControlProtocol` (protocolo compartido con el CLI).
 - `Helpers/`: `Capture` (portapapeles, bordes, recorte de píxeles), `UI` (visibilidad, zoom, autoguardado, delay, tema…), `Utils`, `WindowManagement` (enumeración de ventanas).
 - `Models/`: DTOs, constantes y estructuras nativas.
 - `Shared/Controls/`, `Views/`: controles reutilizables y `SettingsView`.
@@ -72,7 +72,9 @@ Todo el código de la app vive en `SnipShot/`:
 ### Capturas y overlays
 
 - Un overlay recibe una captura congelada de toda la pantalla. El resultado se recorta de esa imagen (`PixelCompositor`). Nunca se cambia el árbol visible para renderizarlo ni se vuelve a capturar la pantalla tras cerrar el overlay: las dos cosas producían el parpadeo de la 1.2.
-- `ShadeOverlayWindow.CloseOverlay` oculta la ventana antes de desmontarla; si no, se ve un fotograma negro.
+- `ShadeOverlayWindow.CloseOverlay` oculta la ventana antes de desmontarla; si no, se ve un fotograma negro. Al abrirse, el overlay carga el modo antes de quitar el cloak: si se viera antes, el primer arrastre se perdería.
+- La pantalla se captura con Windows.Graphics.Capture solo si el usuario concedió la captura sin borde (`graphicsCaptureWithoutBorder`); si no, con GDI, que no ve los juegos ni el vídeo a pantalla completa. El permiso se pide al activarse la ventana principal y nunca durante una captura: el diálogo del sistema quedaría detrás del overlay y la captura se colgaría esperándolo.
+- `MainWindow._captureGate` admite una sola captura a la vez para el atajo, el botón, la bandeja y el comando `snipshot`.
 - `WindowVisibilityManager.ExecuteWithHiddenWindowAsync` solo oculta y restaura la ventana si estaba en pantalla. La visibilidad se pregunta a Win32 (`IsWindowVisible`, `IsIconic`), no a `AppWindow`, porque la bandeja oculta la ventana con `ShowWindow`.
 - Una captura con atajo va al portapapeles con notificación y no muestra la ventana. «Nueva captura», desde el botón o la bandeja, sí la muestra con la captura en el editor.
 - El overlay de ventana no ofrece la propia app cuando se va a ocultar: el recorte mostraría lo que hay detrás.

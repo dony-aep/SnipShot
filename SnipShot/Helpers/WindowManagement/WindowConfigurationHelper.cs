@@ -159,6 +159,36 @@ namespace SnipShot.Helpers.WindowManagement
         }
 
         /// <summary>
+        /// Lleva la ventana al primer plano aunque SnipShot no tenga el foco. Activate() no basta:
+        /// Windows impide que un proceso en segundo plano se ponga delante, y tras una segunda
+        /// pulsación del atajo el overlay quedaba detrás de la ventana activa y sin teclado.
+        /// Unirse un momento a la cola de entrada del hilo que tiene el foco levanta esa restricción.
+        /// </summary>
+        public static void ForceForeground(Window window)
+        {
+            IntPtr hwnd = WindowNative.GetWindowHandle(window);
+            IntPtr foreground = GetForegroundWindow();
+            if (hwnd == IntPtr.Zero || foreground == hwnd) return;
+
+            uint currentThread = GetCurrentThreadId();
+            uint foregroundThread = foreground == IntPtr.Zero ? 0 : GetWindowThreadProcessId(foreground, out _);
+            bool attached = foregroundThread != 0 && foregroundThread != currentThread
+                && AttachThreadInput(currentThread, foregroundThread, true);
+            try
+            {
+                BringWindowToTop(hwnd);
+                SetForegroundWindow(hwnd);
+            }
+            finally
+            {
+                if (attached)
+                {
+                    AttachThreadInput(currentThread, foregroundThread, false);
+                }
+            }
+        }
+
+        /// <summary>
         /// Espera a que se complete el ciclo de layout/render de XAML usando DispatcherQueue.
         /// Encola trabajo al final de la cola de prioridad baja para asegurar que todo el trabajo
         /// de mayor prioridad (incluyendo layout y renderizado) se complete primero.

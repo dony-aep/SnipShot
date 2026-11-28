@@ -7,6 +7,16 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+- La pantalla se captura con Windows.Graphics.Capture en lugar de GDI. La primera vez que se abre la ventana, Windows pregunta si SnipShot puede capturar sin el borde amarillo; si se rechaza, la app sigue capturando con GDI como hasta ahora
+
+### Fixed
+- Con un juego o un vídeo a pantalla completa (por ejemplo Chrome con F11), la captura y el fondo del overlay a veces salían de un color sólido, porque GDI no ve el contenido que se presenta en pantalla completa
+- Pulsar el atajo de captura con un overlay abierto abría otro encima, que tomaba el primero como fondo; había que cancelarlos uno a uno. Ahora la pulsación trae al frente el overlay abierto, y el comando `snipshot` responde `busy` también cuando la captura la empezó el atajo, el botón o la bandeja
+- Tras pulsar el atajo dos veces seguidas, el overlay podía quedar detrás de la ventana activa y no respondía a Esc
+- Si se empezaba a arrastrar justo cuando aparecía el overlay, a veces la selección no empezaba y había que soltar y volver a arrastrar: el overlay se mostraba antes de cargar el modo de captura. Ahora solo aparece cuando ya responde al ratón
+- Al cambiar al modo Ventana dentro del overlay rectangular o de forma libre, la captura se hacía de nuevo sobre la pantalla en vivo tras cerrar el overlay, y podía salir algo distinto de lo que se veía al elegir. Ahora se recorta de la imagen congelada, como en el overlay de ventana
+
 ## [1.4.0] - 2026-10-26
 
 ### Added

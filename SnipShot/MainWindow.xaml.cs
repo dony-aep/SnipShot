@@ -95,12 +95,15 @@ namespace SnipShot
         private HotkeyService? _hotkeyService;
         private NativeSystemTrayService? _systemTrayService;
         private ExternalControlService? _externalControlService;
-        private readonly SemaphoreSlim _externalCaptureGate = new(1, 1);
+        // Una sola captura a la vez, venga del atajo, del botón, de la bandeja o del comando
+        // snipshot: un segundo overlay capturaría el primero como fondo y lo taparía.
+        private readonly SemaphoreSlim _captureGate = new(1, 1);
         private bool _isReallyClosing;
         private bool _minimizeToTray = true;
         private string? _currentDisplayedFilePath;
         private readonly bool _launchHiddenOnStartup;
         private bool _startupHideApplied;
+        private bool _borderlessAccessRequested;
 
         // Layout responsivo
         private const double COMPACT_WIDTH_THRESHOLD = 1100;
@@ -248,13 +251,18 @@ namespace SnipShot
 
         private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
         {
-            if (!_launchHiddenOnStartup || _startupHideApplied)
+            if (_launchHiddenOnStartup && !_startupHideApplied)
             {
+                _startupHideApplied = true;
+                HideToTray();
                 return;
             }
 
-            _startupHideApplied = true;
-            HideToTray();
+            if (!_borderlessAccessRequested && args.WindowActivationState != WindowActivationState.Deactivated)
+            {
+                _borderlessAccessRequested = true;
+                _ = GraphicsCaptureService.RequestBorderlessAccessIfNeededAsync();
+            }
         }
 
         private void SetupMinimumWindowSize()
@@ -531,19 +539,38 @@ namespace SnipShot
             string captureMode,
             CaptureInvocationSource invocationSource = CaptureInvocationSource.MainButton)
         {
+            // Pulsar el atajo con un overlay abierto no abre otro encima: trae el actual al frente.
+            if (!await _captureGate.WaitAsync(0))
+            {
+                _captureOrchestrator?.BringActiveOverlayToFront();
+                return;
+            }
+
             SoftwareBitmap? capturedBitmap = null;
+            try
+            {
+                capturedBitmap = await CaptureWithModeAsync(captureMode);
+            }
+            finally
+            {
+                // Se libera antes de procesar el resultado: un diálogo de error al copiar no
+                // debe dejar bloqueadas las capturas siguientes.
+                _captureGate.Release();
+            }
 
-            var appWindowHandle = WinRT.Interop.WindowNative.GetWindowHandle(this);
+            await ProcessCaptureResultAsync(capturedBitmap, invocationSource);
+        }
 
+        private async Task<SoftwareBitmap?> CaptureWithModeAsync(string captureMode)
+        {
             if (captureMode == CaptureModeWindow)
             {
-                capturedBitmap = await CaptureWindowAsync(appWindowHandle);
-                await ProcessCaptureResultAsync(capturedBitmap, invocationSource);
-                return;
+                return await CaptureWindowAsync(WinRT.Interop.WindowNative.GetWindowHandle(this));
             }
 
             HideWindowCaptureTip();
 
+            SoftwareBitmap? capturedBitmap = null;
             await _windowVisibilityManager!.ExecuteWithHiddenWindowAsync(async () =>
             {
                 switch (captureMode)
@@ -562,7 +589,7 @@ namespace SnipShot
                 }
             }, _captureDelayManager!.DelaySeconds);
 
-            await ProcessCaptureResultAsync(capturedBitmap, invocationSource);
+            return capturedBitmap;
         }
 
         private async Task<SoftwareBitmap?> CaptureFullScreenAsync()
@@ -1030,8 +1057,7 @@ namespace SnipShot
         /// </summary>
         private async Task<ControlResponse> CaptureForExternalControlAsync(ControlRequest request)
         {
-            // Una sola captura a la vez: un segundo overlay taparía al primero.
-            if (!await _externalCaptureGate.WaitAsync(0))
+            if (!await _captureGate.WaitAsync(0))
             {
                 return ControlResponse.Failure(ControlProtocol.ErrorCodes.Busy,
                     "Ya hay una captura en curso. Espera a que termine y vuelve a intentarlo.");
@@ -1043,7 +1069,7 @@ namespace SnipShot
             }
             finally
             {
-                _externalCaptureGate.Release();
+                _captureGate.Release();
             }
         }
 
