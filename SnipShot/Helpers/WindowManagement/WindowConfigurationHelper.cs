@@ -189,6 +189,35 @@ namespace SnipShot.Helpers.WindowManagement
         }
 
         /// <summary>
+        /// Espera a que XAML renderice <paramref name="frames"/> fotogramas, o como mucho
+        /// <paramref name="timeoutMs"/>. Las vueltas por la DispatcherQueue no garantizan que se haya
+        /// presentado ninguno: quitar el cloak tras ellas dejaba ver a veces un fotograma negro en
+        /// el monitor secundario.
+        /// </summary>
+        public static async Task WaitForRenderedFramesAsync(int frames, int timeoutMs = 250)
+        {
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            int remaining = frames;
+            void OnRendering(object? sender, object e)
+            {
+                if (--remaining <= 0)
+                {
+                    tcs.TrySetResult();
+                }
+            }
+
+            CompositionTarget.Rendering += OnRendering;
+            try
+            {
+                await Task.WhenAny(tcs.Task, Task.Delay(timeoutMs));
+            }
+            finally
+            {
+                CompositionTarget.Rendering -= OnRendering;
+            }
+        }
+
+        /// <summary>
         /// Espera a que se complete el ciclo de layout/render de XAML usando DispatcherQueue.
         /// Encola trabajo al final de la cola de prioridad baja para asegurar que todo el trabajo
         /// de mayor prioridad (incluyendo layout y renderizado) se complete primero.

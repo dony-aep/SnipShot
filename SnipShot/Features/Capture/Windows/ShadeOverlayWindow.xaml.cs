@@ -149,7 +149,7 @@ namespace SnipShot.Features.Capture.Windows
                 await SwitchToModeAsync(_initialMode);
                 if (_overlayClosed) return;
 
-                await WindowConfigurationHelper.WaitForLayoutAsync(this.DispatcherQueue, 2);
+                await WindowConfigurationHelper.WaitForRenderedFramesAsync(3);
                 WindowConfigurationHelper.UncloakWindow(this);
                 WindowConfigurationHelper.ForceForeground(this);
             }
