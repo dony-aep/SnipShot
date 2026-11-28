@@ -4,6 +4,7 @@ paths:
   - "SnipShot/Services/ControlProtocol.cs"
   - "SnipShot/Services/ExternalControlService.cs"
   - "docs/cli.md"
+  - "skills/capturing-screenshots-with-snipshot/**"
 ---
 
 # Control externo (comando `snipshot`)

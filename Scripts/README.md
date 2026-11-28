@@ -1,16 +1,12 @@
 # Scripts de SnipShot
 
-Esta carpeta contiene scripts de utilidad para el proyecto SnipShot.
-
 ## Generate-AppIcons.ps1
 
-Script para generar todos los iconos necesarios de la aplicación a partir de una imagen fuente.
+Genera todos los iconos de la app a partir de una imagen.
 
 ### Requisitos
 
-1. **ImageMagick** - Herramienta de procesamiento de imágenes
-   - Descargar: https://imagemagick.org/script/download.php
-   - Durante la instalación, **marcar la opción**: `Add application directory to your system path`
+[ImageMagick](https://imagemagick.org/script/download.php) en el PATH. Al instalarlo, marca la opción `Add application directory to your system path`.
 
 ### Uso
 
