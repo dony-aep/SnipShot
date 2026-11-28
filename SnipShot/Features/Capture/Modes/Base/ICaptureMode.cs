@@ -15,7 +15,8 @@ namespace SnipShot.Features.Capture.Modes.Base
         FreeForm,
         Window,
         ColorPicker,
-        FullScreen
+        FullScreen,
+        Monitor
     }
 
     /// <summary>

@@ -120,6 +120,21 @@ public class CliArgumentsTests
     }
 
     [TestMethod]
+    public void ListMonitors_SeConvierteEnSuPeticion()
+    {
+        Assert.AreEqual(ControlProtocol.Commands.ListMonitors, Aceptar("list-monitors").Command);
+    }
+
+    [TestMethod]
+    public void Monitor_SeRecogeComoNumero()
+    {
+        var peticion = Aceptar("capture", "fullscreen", "--monitor", "2");
+
+        Assert.AreEqual(2, peticion.Monitor);
+        Assert.IsNull(Aceptar("capture", "fullscreen").Monitor, "sin --monitor se captura todo el escritorio");
+    }
+
+    [TestMethod]
     [DataRow(new string[0], "sin argumentos")]
     [DataRow(new[] { "estado" }, "comando desconocido")]
     [DataRow(new[] { "status", "extra" }, "argumento sobrante")]
@@ -139,6 +154,10 @@ public class CliArgumentsTests
     [DataRow(new[] { "capture", "region", "--rect", "a,b,c,d" }, "rect con texto")]
     [DataRow(new[] { "capture", "region", "--rect" }, "--rect sin valor")]
     [DataRow(new[] { "capture", "region", "--timeout", "dos" }, "timeout que no es un número")]
+    [DataRow(new[] { "capture", "fullscreen", "--monitor" }, "--monitor sin valor")]
+    [DataRow(new[] { "capture", "fullscreen", "--monitor", "segundo" }, "monitor que no es un número")]
+    [DataRow(new[] { "capture", "fullscreen", "--monitor", "-1" }, "monitor con signo")]
+    [DataRow(new[] { "list-monitors", "--all" }, "list-monitors no admite opciones")]
     public void ArgumentosInvalidos_SeRechazanConUnMensaje(string[] args, string motivo)
     {
         var error = Rechazar(args);

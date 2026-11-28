@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Windows.Graphics;
 using SnipShot.Models;
+using SnipShot.Services;
 using static SnipShot.Models.NativeMethods;
 
 namespace SnipShot.Helpers.WindowManagement
@@ -64,6 +66,34 @@ namespace SnipShot.Helpers.WindowManagement
             int width = GetSystemMetrics(0); // SM_CXSCREEN
             int height = GetSystemMetrics(1); // SM_CYSCREEN
             return new RectInt32(0, 0, width, height);
+        }
+
+        /// <summary>
+        /// Con una sola pantalla el modo Monitor no se ofrece: haría lo mismo que Pantalla Completa.
+        /// </summary>
+        public static Visibility MonitorModeVisibility()
+        {
+            const int SM_CMONITORS = 80;
+            return GetSystemMetrics(SM_CMONITORS) > 1 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>
+        /// Monitores conectados, en píxeles físicos y con la numeración del comando snipshot.
+        /// </summary>
+        internal static MonitorEntry[] GetMonitors()
+        {
+            const uint MONITORINFOF_PRIMARY = 1;
+            var monitors = new List<(int X, int Y, int Width, int Height, bool Primary)>();
+            bool AddMonitor(IntPtr handle, IntPtr hdc, in RECT bounds, IntPtr data)
+            {
+                var info = new MONITORINFO { cbSize = (uint)Marshal.SizeOf<MONITORINFO>() };
+                bool primary = GetMonitorInfo(handle, ref info) && (info.dwFlags & MONITORINFOF_PRIMARY) != 0;
+                monitors.Add((bounds.Left, bounds.Top, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top, primary));
+                return true;
+            }
+
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, AddMonitor, IntPtr.Zero);
+            return ControlProtocol.NumberMonitors(monitors);
         }
 
         /// <summary>

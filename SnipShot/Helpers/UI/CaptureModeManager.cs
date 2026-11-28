@@ -48,6 +48,7 @@ namespace SnipShot.Helpers.UI
                 "Rectangular" => ("\uF407", "Captura Rectangular"),
                 "Ventana" => ("\uF7ED", "Captura de Ventana"),
                 "Pantalla Completa" => ("\uE9A6", "Pantalla Completa"),
+                "Monitor" => ("\uE7F4", "Captura de Monitor"),
                 "Forma Libre" => ("\uF408", "Forma Libre"),
                 _ => throw new ArgumentOutOfRangeException(nameof(mode), $"Modo '{mode}' desconocido.")
             };

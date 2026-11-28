@@ -62,6 +62,7 @@ namespace SnipShot
         private const int MIN_WINDOW_HEIGHT = 300;
         private const string CaptureModeWindow = "Ventana";
         private const string CaptureModeFullScreen = "Pantalla Completa";
+        private const string CaptureModeMonitor = "Monitor";
 
         // P/Invoke para establecer tamaño mínimo de ventana
         private const int WM_GETMINMAXINFO = 0x0024;
@@ -483,6 +484,8 @@ namespace SnipShot
 
         private void CaptureOptionsButton_Click(object sender, RoutedEventArgs e)
         {
+            // Se mira al abrir porque las pantallas pueden cambiar con la app abierta.
+            MonitorModeItem.Visibility = WindowHelper.MonitorModeVisibility();
             FlyoutHelper.ShowOverSelectedItem(CaptureOptionsButton, CaptureModeList);
         }
 
@@ -584,6 +587,9 @@ namespace SnipShot
                     case "Forma Libre":
                         capturedBitmap = await CaptureFreeFormAsync();
                         break;
+                    case CaptureModeMonitor:
+                        capturedBitmap = await CaptureMonitorAsync();
+                        break;
                     default:
                         throw new NotImplementedException($"Modo '{captureMode}' no implementado.");
                 }
@@ -614,6 +620,19 @@ namespace SnipShot
             catch (Exception ex)
             {
                 await DialogService.ShowErrorAsync(ex, "Error", "No se pudo capturar el área rectangular:");
+                return null;
+            }
+        }
+
+        private async Task<SoftwareBitmap?> CaptureMonitorAsync()
+        {
+            try
+            {
+                return await _captureOrchestrator!.CaptureMonitorAsync();
+            }
+            catch (Exception ex)
+            {
+                await DialogService.ShowErrorAsync(ex, "Error", "No se pudo capturar el monitor:");
                 return null;
             }
         }
@@ -1045,6 +1064,9 @@ namespace SnipShot
                 case ControlProtocol.Commands.ListWindows:
                     return new ControlResponse { Ok = true, Windows = GetCaptureableWindowsForExternalControl() };
 
+                case ControlProtocol.Commands.ListMonitors:
+                    return new ControlResponse { Ok = true, Monitors = WindowHelper.GetMonitors() };
+
                 default:
                     return ControlResponse.Failure(
                         ControlProtocol.ErrorCodes.UnknownCommand, $"Comando desconocido: {request.Command}.");
@@ -1103,6 +1125,18 @@ namespace SnipShot
                 }
             }
 
+            MonitorEntry? monitor = null;
+            if (request.Monitor is { } monitorNumber)
+            {
+                var monitors = WindowHelper.GetMonitors();
+                monitor = monitors.FirstOrDefault(m => m.Number == monitorNumber);
+                if (monitor is null)
+                {
+                    return ControlResponse.Failure(ControlProtocol.ErrorCodes.NotFound,
+                        $"No hay monitor {monitorNumber}: hay {monitors.Length}. Usa snipshot list-monitors para ver los disponibles.");
+                }
+            }
+
             var interactive = ControlProtocol.IsInteractive(request);
             var timeoutSeconds = ControlProtocol.GetTimeoutSeconds(request);
             using var timeout = interactive
@@ -1124,6 +1158,9 @@ namespace SnipShot
                     await CaptureWithAppHiddenAsync(() => _captureOrchestrator!.CaptureRectangularAsync(cancellationToken), delay),
                 ControlProtocol.CaptureModes.FreeForm =>
                     await CaptureWithAppHiddenAsync(() => _captureOrchestrator!.CaptureFreeFormAsync(cancellationToken), delay),
+                _ when monitor is not null =>
+                    await CaptureWithAppHiddenAsync(
+                        () => _captureOrchestrator!.CaptureRegionDirectAsync(monitor.X, monitor.Y, monitor.Width, monitor.Height), delay),
                 _ =>
                     await CaptureWithAppHiddenAsync(() => _captureOrchestrator!.CaptureFullScreenAsync(), delay),
             };
@@ -1178,7 +1215,7 @@ namespace SnipShot
                 return new ControlResponse
                 {
                     Ok = true,
-                    Capture = new CaptureResult(path, bitmap.PixelWidth, bitmap.PixelHeight, request.Mode!) { Window = window },
+                    Capture = new CaptureResult(path, bitmap.PixelWidth, bitmap.PixelHeight, request.Mode!) { Window = window, Monitor = monitor },
                 };
             }
         }

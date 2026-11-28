@@ -460,7 +460,16 @@ namespace SnipShot.Services
         /// <summary>
         /// Ejecuta una captura de forma libre con overlay de selección
         /// </summary>
-        public async Task<SoftwareBitmap?> CaptureFreeFormAsync(CancellationToken cancellationToken = default)
+        public Task<SoftwareBitmap?> CaptureFreeFormAsync(CancellationToken cancellationToken = default) =>
+            CaptureWithOverlayAsync(CaptureMode.FreeForm, cancellationToken);
+
+        /// <summary>
+        /// Abre el overlay para elegir un monitor y lo recorta del fondo congelado.
+        /// </summary>
+        public Task<SoftwareBitmap?> CaptureMonitorAsync(CancellationToken cancellationToken = default) =>
+            CaptureWithOverlayAsync(CaptureMode.Monitor, cancellationToken);
+
+        private async Task<SoftwareBitmap?> CaptureWithOverlayAsync(CaptureMode mode, CancellationToken cancellationToken)
         {
             // 1. Capturar la pantalla mientras la ventana principal está cloaked
             var backgroundBitmap = await _screenCaptureService.CaptureFullScreenAsync();
@@ -478,7 +487,7 @@ namespace SnipShot.Services
             SoftwareBitmap? resultBitmap = null;
             var completionSource = new TaskCompletionSource<bool>();
 
-            await OpenFreeFormOverlayWithResult(backgroundBitmap, virtualBounds,
+            await OpenSelectionOverlayWithResult(backgroundBitmap, virtualBounds, mode,
                 (bitmap) =>
                 {
                     resultBitmap = bitmap;
@@ -492,11 +501,12 @@ namespace SnipShot.Services
         }
 
         /// <summary>
-        /// Abre el overlay de forma libre y devuelve el resultado via callbacks
+        /// Abre el overlay de forma libre o de monitor y devuelve el resultado via callbacks
         /// </summary>
-        private async Task OpenFreeFormOverlayWithResult(
+        private async Task OpenSelectionOverlayWithResult(
             SoftwareBitmap backgroundBitmap,
             RectInt32 virtualBounds,
+            CaptureMode mode,
             Action<SoftwareBitmap> onCompleted,
             Action onCancelled,
             CancellationToken cancellationToken = default)
@@ -504,7 +514,7 @@ namespace SnipShot.Services
             var overlay = new ShadeOverlayWindow(
                 backgroundBitmap,
                 virtualBounds,
-                CaptureMode.FreeForm);
+                mode);
 
             ApplyThemeToOverlay?.Invoke(this, overlay);
 

@@ -4,7 +4,7 @@
 
 ## Requisitos
 
-- SnipShot 1.3.0 o superior. El comando se instala con la app y queda disponible en cualquier terminal nueva; no hay que tocar el PATH. `--rect` en `capture window` necesita la 1.4.0.
+- SnipShot 1.3.0 o superior. El comando se instala con la app y queda disponible en cualquier terminal nueva; no hay que tocar el PATH. `--rect` en `capture window` necesita la 1.4.0; `list-monitors` y `--monitor`, la 1.5.0.
 - La opción **Permitir control externo** activada en Configuración > General. Viene desactivada: mientras lo esté, ningún proceso puede pedir capturas a la app.
 - La terminal y SnipShot con el mismo nivel de elevación. Una terminal abierta como administrador no puede conectar con una app que no lo está.
 
@@ -15,7 +15,8 @@ Si SnipShot está cerrado, cualquier captura lo abre en la bandeja, sin mostrar 
 ```text
 snipshot status
 snipshot list-windows
-snipshot capture fullscreen
+snipshot list-monitors
+snipshot capture fullscreen [--monitor <n>]
 snipshot capture window   --hwnd <h> | --title <texto> | --process <nombre> [--rect <x>,<y>,<ancho>,<alto>]
 snipshot capture window   --interactive
 snipshot capture region   [--rect <x>,<y>,<ancho>,<alto>]
@@ -26,7 +27,9 @@ snipshot capture freeform
 |---|---|
 | `status` | Devuelve la versión de la app, su PID y la carpeta de autoguardado |
 | `list-windows` | Lista las ventanas que se pueden capturar, con handle, título, proceso, PID, posición y tamaño |
+| `list-monitors` | Lista los monitores con su número, si es el principal, posición y tamaño |
 | `capture fullscreen` | Captura todos los monitores |
+| `capture fullscreen --monitor <n>` | Captura solo el monitor `n`, con el número que da `list-monitors` |
 | `capture window` | Captura una ventana, aunque esté tapada por otras. Las minimizadas no se pueden capturar |
 | `capture window --rect` | Captura solo una parte de la ventana, también aunque esté tapada |
 | `capture region --rect` | Captura un rectángulo de pantalla sin interacción. Sale lo que esté visible en esas coordenadas |
@@ -46,6 +49,16 @@ Se usa exactamente uno de estos selectores:
 | `--interactive` | El usuario hace clic en la ventana en el overlay | |
 
 Si el selector encaja con varias ventanas, no se captura nada: la respuesta trae las candidatas para repetir con `--hwnd`.
+
+### Elegir el monitor
+
+Los monitores se numeran desde 1, de izquierda a derecha y, si hay varios en la misma columna, de arriba abajo. No coincide por fuerza con el número que muestra Configuración > Pantalla, que Windows no expone de forma fiable. `list-monitors` dice cuál es cada uno:
+
+```json
+{"version":1,"ok":true,"monitors":[{"number":1,"primary":true,"x":0,"y":0,"width":1920,"height":1080},{"number":2,"primary":false,"x":1920,"y":0,"width":1920,"height":1080}]}
+```
+
+Un número que no existe responde `not_found` con cuántos monitores hay.
 
 Las apps de la Microsoft Store aparecen en `list-windows` con el proceso `ApplicationFrameHost`, que comparten todas. Para ellas usa `--title` o `--hwnd`.
 
@@ -75,8 +88,8 @@ Cada comando escribe una sola línea JSON en la salida estándar.
 {"version":1,"ok":false,"error":{"code":"ambiguous","message":"Coinciden 2 ventanas; repite la captura con --hwnd de la que quieras."},"windows":[...]}
 ```
 
-- `capture` trae `path`, `width`, `height`, `mode` y, en el modo ventana, la ventana capturada. Con `--rect`, `width` y `height` son los del recorte, y `window` sigue dando la posición y el tamaño de la ventana entera.
-- `list-windows` trae la lista en `windows`.
+- `capture` trae `path`, `width`, `height`, `mode` y, en el modo ventana, la ventana capturada. Con `--rect`, `width` y `height` son los del recorte, y `window` sigue dando la posición y el tamaño de la ventana entera. Con `--monitor`, `monitor` trae el monitor capturado.
+- `list-windows` trae la lista en `windows`, y `list-monitors`, en `monitors`.
 - `status` trae `appVersion`, `processId` y `autoSaveFolder`.
 - Los acentos de los mensajes salen escapados (`\u00E1`); cualquier lector de JSON los convierte.
 
@@ -89,7 +102,7 @@ Cada comando escribe una sola línea JSON en la salida estándar.
 | 2 | `invalid_request` | Argumentos mal formados |
 | 2 | `unknown_command` | La app no reconoce el comando |
 | 2 | `unsupported_version` | La instancia abierta usa otra versión del protocolo; reinicia SnipShot |
-| 2 | `not_found` | Ninguna ventana coincide con el selector |
+| 2 | `not_found` | Ninguna ventana coincide con el selector, o no existe el monitor de `--monitor` |
 | 2 | `ambiguous` | Varias ventanas coinciden; vienen en `windows` |
 | 3 | `cancelled` | El usuario canceló el overlay con Esc |
 | 3 | `timeout` | Nadie completó el overlay antes de `--timeout` |
@@ -119,6 +132,13 @@ Capturar la barra lateral de Microsoft Store, aunque haya otra ventana encima. L
 ```powershell
 $store = (snipshot list-windows | ConvertFrom-Json).windows | Where-Object title -eq 'Microsoft Store'
 snipshot capture window --hwnd $store.hwnd --rect 0,48,74,984
+```
+
+Capturar solo el monitor principal:
+
+```powershell
+$principal = (snipshot list-monitors | ConvertFrom-Json).monitors | Where-Object primary
+snipshot capture fullscreen --monitor $principal.number --out principal.png
 ```
 
 Capturar un rectángulo fijo del monitor izquierdo y dejarlo en el portapapeles:

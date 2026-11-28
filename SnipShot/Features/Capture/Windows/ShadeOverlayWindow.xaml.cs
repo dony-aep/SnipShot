@@ -8,6 +8,7 @@ using Windows.Graphics.Imaging;
 using SnipShot.Features.Capture.Modes.Base;
 using SnipShot.Features.Capture.Modes.ColorPicker;
 using SnipShot.Features.Capture.Modes.FreeForm;
+using SnipShot.Features.Capture.Modes.MonitorCapture;
 using SnipShot.Features.Capture.Modes.Rectangular;
 using SnipShot.Features.Capture.Modes.WindowCapture;
 using SnipShot.Helpers.UI;
@@ -332,6 +333,7 @@ namespace SnipShot.Features.Capture.Windows
                 CaptureMode.Rectangular => CreateRectangularMode(),
                 CaptureMode.FreeForm => CreateFreeFormMode(),
                 CaptureMode.Window => CreateWindowMode(),
+                CaptureMode.Monitor => new MonitorCaptureControl(),
                 CaptureMode.ColorPicker => CreateColorPickerMode(),
                 CaptureMode.FullScreen => null, // FullScreen no necesita un modo, usa el bitmap directamente
                 _ => null

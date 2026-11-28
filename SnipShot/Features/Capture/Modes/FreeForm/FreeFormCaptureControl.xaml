@@ -125,7 +125,7 @@
                                 <!-- SelectedIndex apunta al modo de este overlay, así que el
                                      SelectionChanged que dispara al cargar cae en la rama no-op -->
                                 <ListView x:Name="CaptureModeList" AutomationProperties.AutomationId="CaptureModeList"
-                                          SelectedIndex="3"
+                                          SelectedIndex="4"
                                           IsItemClickEnabled="True"
                                           ItemClick="CaptureModeList_ItemClick"
                                           SelectionChanged="CaptureModeList_SelectionChanged">
@@ -147,6 +147,13 @@
                                         <StackPanel Orientation="Horizontal" Spacing="12">
                                             <FontIcon Glyph="&#xE9A6;" FontSize="16"/>
                                             <TextBlock Text="Pantalla Completa"/>
+                                        </StackPanel>
+                                    </ListViewItem>
+
+                                    <ListViewItem x:Name="MonitorModeItem" AutomationProperties.AutomationId="MonitorModeItem" Tag="Monitor" Visibility="Collapsed">
+                                        <StackPanel Orientation="Horizontal" Spacing="12">
+                                            <FontIcon Glyph="&#xE7F4;" FontSize="16"/>
+                                            <TextBlock Text="Monitor"/>
                                         </StackPanel>
                                     </ListViewItem>
 

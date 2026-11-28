@@ -7,6 +7,10 @@ y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added
+- Modo de captura «Monitor», disponible cuando hay más de una pantalla: resalta el monitor que está bajo el cursor y lo captura entero con un clic, sin el resto del escritorio. Está en el desplegable de modos de la ventana principal y del overlay, y el atajo lo usa si es el modo elegido
+- `snipshot list-monitors` lista los monitores con su número, cuál es el principal, su posición y su tamaño, y `snipshot capture fullscreen --monitor <n>` captura solo uno de ellos
+
 ### Changed
 - La pantalla se captura con Windows.Graphics.Capture en lugar de GDI. La primera vez que se abre la ventana, Windows pregunta si SnipShot puede capturar sin el borde amarillo; si se rechaza, la app sigue capturando con GDI como hasta ahora
 
