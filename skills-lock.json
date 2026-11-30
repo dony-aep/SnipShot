@@ -23,7 +23,7 @@
       "source": "microsoft/winappCli",
       "sourceType": "github",
       "skillPath": "plugins/winui/agent-plugin/skills/winui-design/SKILL.md",
-      "computedHash": "d6c1daeecb3cd47af2862f8d6e817fd6fef8438c6dd82b7cda1bff406c763582"
+      "computedHash": "918433f59cf3406daf002ad201874f048b805d5fcab00dc1cbffa424df6fdda5"
     },
     "winui-packaging": {
       "source": "microsoft/winappCli",
